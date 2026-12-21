@@ -144,6 +144,9 @@ func runtime_AfterForkInChild()
 //
 //go:norace
 func forkAndExecInChild(argv0 *byte, argv, envv []*byte, chroot, dir *byte, attr *ProcAttr, sys *SysProcAttr, pipe int) (pid int, err Errno) {
+	if runtime.GOARCH == "wasm64" {
+		return wasm64Spawn(argv0, argv, envv, dir, attr)
+	}
 	// Set up and fork. This returns immediately in the parent or
 	// if there's an error.
 	upid, pidfd, err, mapPipe, locked := forkAndExecInChild1(argv0, argv, envv, chroot, dir, attr, sys, pipe)
@@ -175,6 +178,70 @@ func forkAndExecInChild(argv0 *byte, argv, envv []*byte, chroot, dir *byte, attr
 	}
 
 	return pid, 0
+}
+
+// wasm64Spawn spawns a child process on linux/wasm64 (kwwasm64) using
+// W64_SYS_SPAWN (syscall 9001) because WebAssembly cannot fork().
+func wasm64Spawn(argv0 *byte, argv, envv []*byte, dir *byte, attr *ProcAttr) (int, Errno) {
+	const sysW64Spawn = 9001
+
+	cstr := func(p *byte) []byte {
+		if p == nil {
+			return nil
+		}
+		n := 0
+		for *(*byte)(unsafe.Add(unsafe.Pointer(p), n)) != 0 {
+			n++
+		}
+		return unsafe.Slice(p, n)
+	}
+	appendU32 := func(b []byte, v uint32) []byte {
+		return append(b, byte(v), byte(v>>8), byte(v>>16), byte(v>>24))
+	}
+
+	exe := cstr(argv0)
+	cwd := cstr(dir)
+	argc := 0
+	for argc < len(argv) && argv[argc] != nil {
+		argc++
+	}
+	envc := 0
+	for envc < len(envv) && envv[envc] != nil {
+		envc++
+	}
+
+	pkt := make([]byte, 0, 64+len(exe)+len(cwd))
+	pkt = appendU32(pkt, 2) // fl: bit 0=0 (exact path), bit 1=1 (smode[3] + cwd follow)
+	pkt = appendU32(pkt, uint32(len(exe)))
+	pkt = append(pkt, exe...)
+	pkt = appendU32(pkt, uint32(argc))
+	for i := 0; i < argc; i++ {
+		s := cstr(argv[i])
+		pkt = appendU32(pkt, uint32(len(s)))
+		pkt = append(pkt, s...)
+	}
+	pkt = appendU32(pkt, uint32(envc))
+	for i := 0; i < envc; i++ {
+		s := cstr(envv[i])
+		pkt = appendU32(pkt, uint32(len(s)))
+		pkt = append(pkt, s...)
+	}
+	for i := 0; i < 3; i++ {
+		mode := int32(-3) // /dev/null
+		if attr != nil && i < len(attr.Files) && attr.Files[i] != ^uintptr(0) {
+			mode = int32(attr.Files[i])
+		}
+		pkt = appendU32(pkt, uint32(mode))
+	}
+	pkt = appendU32(pkt, uint32(len(cwd)))
+	pkt = append(pkt, cwd...)
+
+	pid, _, err1 := Syscall(sysW64Spawn, uintptr(unsafe.Pointer(&pkt[0])), uintptr(len(pkt)), 0)
+	runtime.KeepAlive(pkt)
+	if err1 != 0 {
+		return 0, err1
+	}
+	return int(pid), 0
 }
 
 const _LINUX_CAPABILITY_VERSION_3 = 0x20080522

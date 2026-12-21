@@ -206,7 +206,7 @@ func compileAndDump(t *testing.T, file, function, moreGCFlags string) []byte {
 	cmd.Dir = tmpdir
 	cmd.Env = replaceEnv(cmd.Env, "GOSSADIR", tmpdir)
 	testGoos := "linux" // default to linux
-	if testGoArch() == "wasm" {
+	if testGoArch() == "wasm" || testGoArch() == "wasm64" {
 		testGoos = "js"
 	} else if testGoArch() == "wasm32" {
 		testGoos = "wasip1"

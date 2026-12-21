@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-//go:build goexperiment.simdstable && (amd64 || arm64 || wasm)
+//go:build goexperiment.simdstable && (amd64 || arm64 || wasm || wasm32 || wasm64)
 
 // TODO(go.dev/issue/83549): reflect doesn't yet support calls that pass SIMD
 // values as parameters or results on platforms that pass arguments in

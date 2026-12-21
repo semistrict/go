@@ -490,7 +490,7 @@ func GOGOARCH() (name, value string) {
 		return "GOPPC64", fmt.Sprintf("power%d", GOPPC64)
 	case "riscv64":
 		return "GORISCV64", fmt.Sprintf("rva%du64", GORISCV64)
-	case "wasm":
+	case "wasm", "wasm64":
 		return "GOWASM", GOWASM.String()
 	}
 	return "", ""
@@ -574,6 +574,12 @@ func GogoarchTags(goarch, archEnv string) []string {
 			list = append(list, goarch+".stackswitch")
 		}
 		return list
+	case "wasm64":
+		f, err := ParseGowasm(archEnv)
+		if err == nil && f.StackSwitch {
+			return []string{goarch + ".stackswitch"}
+		}
+		return nil
 	}
 	return nil
 }

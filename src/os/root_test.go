@@ -1820,7 +1820,7 @@ func TestRootConcurrentClose(t *testing.T) {
 				first = false
 			}
 			f.Close()
-			if runtime.GOARCH == "wasm" || runtime.GOARCH == "wasm32" {
+			if runtime.GOARCH == "wasm" || runtime.GOARCH == "wasm32" || runtime.GOARCH == "wasm64" {
 				// TODO(go.dev/issue/71134) can lead to goroutine starvation.
 				runtime.Gosched()
 			}

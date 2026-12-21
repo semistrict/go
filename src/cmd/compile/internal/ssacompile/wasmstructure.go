@@ -38,7 +38,7 @@ import (
 // the start, which GOWASM=stackswitch guarantees. The pass is optional, so
 // -N and -d=ssa/wasm_structure/off skip it and keep the dispatch loop.
 func wasmStructure(f *ssa.Func) {
-	if f.Config.Arch != "wasm" || !buildcfg.GOWASM.StackSwitch {
+	if (f.Config.Arch != "wasm" && f.Config.Arch != "wasm64") || !buildcfg.GOWASM.StackSwitch {
 		return
 	}
 	// TODO(#81963): once every function can be structured, make the pass

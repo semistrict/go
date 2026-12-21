@@ -24,4 +24,7 @@ func TestArchInFamily(t *testing.T) {
 	if got, want := ArchWasm32.InFamily(Wasm), true; got != want {
 		t.Errorf("Got ArchWasm32.InFamily(Wasm) = %v, want %v", got, want)
 	}
+	if got, want := ArchWasm64.InFamily(Wasm), true; got != want {
+		t.Errorf("Got ArchWasm64.InFamily(Wasm) = %v, want %v", got, want)
+	}
 }

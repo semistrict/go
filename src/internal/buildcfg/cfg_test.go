@@ -100,6 +100,16 @@ func TestConfigFlags(t *testing.T) {
 	if _ = gowasm(); Error == nil {
 		t.Errorf("Wrong parsing of GOWASM=invalid on wasm32")
 	}
+	GOARCH = "wasm64"
+	Error = nil
+	os.Setenv("GOWASM", "stackswitch")
+	if f := gowasm(); !f.StackSwitch || Error != nil {
+		t.Errorf("GOWASM=stackswitch on wasm64: got %+v, %v; want {StackSwitch:true}, nil", f, Error)
+	}
+	os.Setenv("GOWASM", "invalid")
+	if _ = gowasm(); Error == nil {
+		t.Errorf("Wrong parsing of GOWASM=invalid on wasm64")
+	}
 	Error = nil
 }
 
@@ -173,6 +183,12 @@ func TestGogoarchTags(t *testing.T) {
 	}
 	if got := GogoarchTags("wasm32", "satconv,stackswitch"); got != nil {
 		t.Errorf("GogoarchTags(wasm32, satconv,stackswitch) = %v, want nil", got)
+	}
+	if got, want := GogoarchTags("wasm64", "satconv,stackswitch"), []string{"wasm64.stackswitch"}; strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("GogoarchTags(wasm64, satconv,stackswitch) = %v, want %v", got, want)
+	}
+	if got := GogoarchTags("wasm64", ""); got != nil {
+		t.Errorf("GogoarchTags(wasm64, \"\") = %v, want nil", got)
 	}
 }
 

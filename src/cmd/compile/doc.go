@@ -352,8 +352,8 @@ Wasm according to the following table:
     float32         f32
     float64         f64
     unsafe.Pointer  i32
-    pointer         i32 (more restrictions below)
-    string          (i32, i32) (only permitted as a parameters, not a result)
+    pointer         i32 on wasm/wasm32, i64 on wasm64 (more restrictions below)
+    string          (i32, i32) on wasm/wasm32, (i64, i64) on wasm64 (only permitted as a parameter, not a result)
 
 Any other parameter types are disallowed by the compiler.
 
@@ -363,8 +363,9 @@ a permitted pointer element type, or a struct, which, if non-empty, embeds
 [structs.HostLayout], and contains only fields whose types are permitted pointer
 element types.
 
-On GOARCH=wasm32, a permitted pointer element may itself be a pointer or
-unsafe.Pointer because Go and the WebAssembly host use the same 32-bit pointer
-width. These nested pointer element types remain disallowed on GOARCH=wasm.
+On GOARCH=wasm32 and GOARCH=wasm64, a permitted pointer element may itself be a
+pointer or unsafe.Pointer because Go and the WebAssembly host use the same
+pointer width. These nested pointer element types remain disallowed on
+GOARCH=wasm.
 */
 package main

@@ -7,7 +7,7 @@
 // Verify that portable simd <-> archsimd conversions via ToArch and FromArch
 // inline and fold away with zero overhead on wasm and wasm32.
 
-//go:build goexperiment.simdstable && (wasm || wasm32)
+//go:build goexperiment.simdstable && (wasm || wasm32 || wasm64)
 
 package codegen
 

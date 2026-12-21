@@ -253,7 +253,7 @@ func (p *noder) pragma(pos syntax.Pos, blankLine bool, text string, old syntax.P
 			break
 		}
 
-		if buildcfg.GOARCH == "wasm" || buildcfg.GOARCH == "wasm32" {
+		if buildcfg.GOARCH == "wasm" || buildcfg.GOARCH == "wasm32" || buildcfg.GOARCH == "wasm64" {
 			// Only actually use them if we're compiling to WASM though.
 			pragma.WasmImport = &WasmImport{
 				Pos:    pos,
@@ -270,7 +270,7 @@ func (p *noder) pragma(pos syntax.Pos, blankLine bool, text string, old syntax.P
 			break
 		}
 
-		if buildcfg.GOARCH == "wasm" || buildcfg.GOARCH == "wasm32" {
+		if buildcfg.GOARCH == "wasm" || buildcfg.GOARCH == "wasm32" || buildcfg.GOARCH == "wasm64" {
 			// Only actually use them if we're compiling to WASM though.
 			pragma.WasmExport = &WasmExport{
 				Pos:  pos,

@@ -98,12 +98,15 @@ const is64bit = goarch.PtrSize / 8
 // TODO(mknyszek): Once iOS <14 is deprecated, promote ios/arm64
 // to a 48-bit address space like every other arm64 platform.
 //
-// WebAssembly currently has a limit of 4GB linear memory.
+// WebAssembly (wasm/wasm32) has a limit of 4GB linear memory; wasm64 uses
+// memory64 and supports up to 64GB (36-bit heap addresses) to keep sbrk
+// metadata reservations small.
 //
 // OpenBSD/arm64 is limited to 39 bits, according to:
 // https://github.com/openbsd/src/blob/65a9769f762528944cb8c228592381427b188551/sys/arch/arm64/include/vmparam.h#L93
-const HeapAddrBits = (is64bit*(1-goarch.IsWasm)*(1-goos.IsIos*goarch.IsArm64)*(1-goos.IsOpenbsd*goarch.IsArm64))*48 +
+const HeapAddrBits = (is64bit*(1-goarch.IsWasm)*(1-goarch.IsWasm64)*(1-goos.IsIos*goarch.IsArm64)*(1-goos.IsOpenbsd*goarch.IsArm64))*48 +
 	(1-is64bit+goarch.IsWasm)*(32-(goarch.IsMips+goarch.IsMipsle)) +
+	36*goarch.IsWasm64 +
 	40*goos.IsIos*goarch.IsArm64 +
 	39*goos.IsOpenbsd*goarch.IsArm64
 

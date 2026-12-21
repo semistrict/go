@@ -99,6 +99,7 @@ var (
 	asmArchS390X    = asmArch{name: "s390x", bigEndian: true, stack: "R15", lr: true}
 	asmArchWasm     = asmArch{name: "wasm", bigEndian: false, stack: "SP", lr: false}
 	asmArchWasm32   = asmArch{name: "wasm32", bigEndian: false, stack: "SP", lr: false, retPCSize: 8}
+	asmArchWasm64   = asmArch{name: "wasm64", bigEndian: false, stack: "SP", lr: false}
 	asmArchLoong64  = asmArch{name: "loong64", bigEndian: false, stack: "R3", lr: true, retRegs: []string{"R4", "F0"}, writeResult: []string{"SYSCALL"}}
 
 	arches = []*asmArch{
@@ -116,12 +117,13 @@ var (
 		&asmArchS390X,
 		&asmArchWasm,
 		&asmArchWasm32,
+		&asmArchWasm64,
 		&asmArchLoong64,
 	}
 )
 
 func isWasm(arch string) bool {
-	return arch == "wasm" || arch == "wasm32"
+	return arch == "wasm" || arch == "wasm32" || arch == "wasm64"
 }
 
 func init() {
@@ -782,7 +784,7 @@ func asmCheckVar(badf func(string, ...any), fn *asmFunc, line, expr string, off 
 			case "MOVD", "FMOVD":
 				src = 8
 			}
-		case "wasm", "wasm32":
+		case "wasm", "wasm32", "wasm64":
 			switch op {
 			case "MOVB", "I32Load8S", "I32Load8U", "I64Load8S", "I64Load8U", "I32Store8", "I64Store8":
 				src = 1

@@ -12,7 +12,7 @@
 // Do not import simd/archsimd, math, or math/bits here: that would mask
 // missing bodies.
 
-//go:build goexperiment.simdstable && (amd64 || arm64 || wasm || wasm32)
+//go:build goexperiment.simdstable && (amd64 || arm64 || wasm || wasm32 || wasm64)
 
 package codegen
 

@@ -43,7 +43,7 @@ func best(f func() time.Duration) time.Duration {
 }
 
 func main() {
-	if runtime.GOARCH == "wasm" || runtime.GOARCH == "wasm32" {
+	if runtime.GOARCH == "wasm" || runtime.GOARCH == "wasm32" || runtime.GOARCH == "wasm64" {
 		// TODO: upgrade wasm to do indirect tail calls
 		return
 	}

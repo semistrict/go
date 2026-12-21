@@ -531,7 +531,7 @@ func gcAssistAlloc(gp *g) {
 	enteredMarkAssistForTracing := false
 retry:
 	limiting := gcCPULimiter.limiting()
-	if limiting && (GOARCH == "wasm" || GOARCH == "wasm32") {
+	if limiting && (GOARCH == "wasm" || GOARCH == "wasm32" || GOARCH == "wasm64") {
 		// Without sysmon (as on wasm and wasm32), findRunnableGCWorker
 		// may not run to update the limiter. Account for mutator time
 		// here so that limiting can end and assists can resume.

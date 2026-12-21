@@ -52,7 +52,7 @@ var maxStackDepth = 10000
 
 // init reduces maxStackDepth for WebAssembly due to its smaller stack size.
 func init() {
-	if runtime.GOARCH == "wasm" || runtime.GOARCH == "wasm32" {
+	if runtime.GOARCH == "wasm" || runtime.GOARCH == "wasm32" || runtime.GOARCH == "wasm64" {
 		maxStackDepth = 1000
 	}
 }

@@ -137,9 +137,12 @@ import (
 */
 
 func Init(arch *ssagen.ArchInfo) {
-	if buildcfg.GOARCH == "wasm32" {
+	switch buildcfg.GOARCH {
+	case "wasm32":
 		arch.LinkArch = &wasm.Linkwasm32
-	} else {
+	case "wasm64":
+		arch.LinkArch = &wasm.Linkwasm64
+	default:
 		arch.LinkArch = &wasm.Linkwasm
 	}
 	arch.REGSP = wasm.REG_SP
@@ -317,15 +320,23 @@ func ssaGenValue(s *ssagen.State, v *ssa.Value) {
 		p.To = obj.Addr{Type: obj.TYPE_MEM, Name: obj.NAME_EXTERN, Sym: ir.Syms.PanicExtend}
 
 	case ssaop.OpWasmLoweredMove:
-		getValue32(s, v.Args[0])
-		getValue32(s, v.Args[1])
-		i32Const(s, int32(v.AuxInt))
+		getAddr(s, v.Args[0])
+		getAddr(s, v.Args[1])
+		if isWasm64() {
+			i64Const(s, v.AuxInt)
+		} else {
+			i32Const(s, int32(v.AuxInt))
+		}
 		s.Prog(wasm.AMemoryCopy)
 
 	case ssaop.OpWasmLoweredZero:
-		getValue32(s, v.Args[0])
+		getAddr(s, v.Args[0])
 		i32Const(s, 0)
-		i32Const(s, int32(v.AuxInt))
+		if isWasm64() {
+			i64Const(s, v.AuxInt)
+		} else {
+			i32Const(s, int32(v.AuxInt))
+		}
 		s.Prog(wasm.AMemoryFill)
 
 	case ssaop.OpWasmLoweredNilCheck:
@@ -361,7 +372,7 @@ func ssaGenValue(s *ssagen.State, v *ssa.Value) {
 			p.To = to
 			break
 		}
-		getValue32(s, v.Args[0])
+		getAddr(s, v.Args[0])
 		getValue64(s, v.Args[1])
 		p := s.Prog(v.Op.Asm())
 		p.To = obj.Addr{Type: obj.TYPE_CONST, Offset: v.AuxInt}
@@ -374,7 +385,7 @@ func ssaGenValue(s *ssagen.State, v *ssa.Value) {
 			p.To = to
 			break
 		}
-		getValue32(s, v.Args[0])
+		getAddr(s, v.Args[0])
 		getValue128(s, v.Args[1])
 		p := s.Prog(v.Op.Asm())
 		p.To = obj.Addr{Type: obj.TYPE_CONST, Offset: v.AuxInt}
@@ -494,7 +505,7 @@ func ssaGenValueOnStack(s *ssagen.State, v *ssa.Value, extend bool) {
 			p.From = from
 			break
 		}
-		getValue32(s, v.Args[0])
+		getAddr(s, v.Args[0])
 		p := s.Prog(v.Op.Asm())
 		p.From = obj.Addr{Type: obj.TYPE_CONST, Offset: v.AuxInt}
 
@@ -613,6 +624,18 @@ func stackAddr(s *ssagen.State, v *ssa.Value, off int64) (obj.Addr, bool) {
 	return a, true
 }
 
+func isWasm64() bool {
+	return buildcfg.GOARCH == "wasm64"
+}
+
+func getAddr(s *ssagen.State, v *ssa.Value) {
+	if isWasm64() {
+		getValue64(s, v)
+		return
+	}
+	getValue32(s, v)
+}
+
 func getValue32(s *ssagen.State, v *ssa.Value) {
 	if v.OnWasmStack {
 		s.OnWasmStackSkipped--
@@ -625,7 +648,7 @@ func getValue32(s *ssagen.State, v *ssa.Value) {
 
 	reg := v.Reg()
 	getReg(s, reg)
-	if reg != wasm.REG_SP {
+	if reg != wasm.REG_SP || isWasm64() {
 		s.Prog(wasm.AI32WrapI64)
 	}
 }
@@ -639,7 +662,7 @@ func getValue64(s *ssagen.State, v *ssa.Value) {
 
 	reg := v.Reg()
 	getReg(s, reg)
-	if reg == wasm.REG_SP {
+	if reg == wasm.REG_SP && !isWasm64() {
 		s.Prog(wasm.AI64ExtendI32U)
 	}
 }

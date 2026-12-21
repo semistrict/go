@@ -1214,7 +1214,7 @@ func (w *writer) funcExt(obj *types2.Func) {
 	w.Bool(w.p.midwayDispatchers[decl])
 	w.linkname(obj)
 
-	if buildcfg.GOARCH == "wasm" || buildcfg.GOARCH == "wasm32" {
+	if buildcfg.GOARCH == "wasm" || buildcfg.GOARCH == "wasm32" || buildcfg.GOARCH == "wasm64" {
 		if wi != nil {
 			w.String(wi.Module)
 			w.String(wi.Name)

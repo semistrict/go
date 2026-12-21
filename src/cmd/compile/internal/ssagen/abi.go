@@ -358,7 +358,7 @@ func CreateWasmImportWrapper(fn *ir.Func) bool {
 	if fn.WasmImport == nil {
 		return false
 	}
-	if buildcfg.GOARCH != "wasm" && buildcfg.GOARCH != "wasm32" {
+	if buildcfg.GOARCH != "wasm" && buildcfg.GOARCH != "wasm32" && buildcfg.GOARCH != "wasm64" {
 		base.FatalfAt(fn.Pos(), "CreateWasmImportWrapper call not supported on %s: func was %v", buildcfg.GOARCH, fn)
 	}
 
@@ -381,7 +381,7 @@ func GenWasmExportWrapper(wrapped *ir.Func) {
 	if wrapped.WasmExport == nil {
 		return
 	}
-	if buildcfg.GOARCH != "wasm" && buildcfg.GOARCH != "wasm32" {
+	if buildcfg.GOARCH != "wasm" && buildcfg.GOARCH != "wasm32" && buildcfg.GOARCH != "wasm64" {
 		base.FatalfAt(wrapped.Pos(), "GenWasmExportWrapper call not supported on %s: func was %v", buildcfg.GOARCH, wrapped)
 	}
 
@@ -518,7 +518,7 @@ func wasmElemTypeAllowed(t *types.Type) bool {
 		return true
 	case types.TPTR, types.TUNSAFEPTR:
 		// Pointer elements must have the same width as host pointers.
-		return types.PtrSize == 4
+		return types.PtrSize == 4 || buildcfg.GOARCH == "wasm64"
 	case types.TARRAY:
 		return wasmElemTypeAllowed(t.Elem())
 	case types.TSTRUCT:
@@ -558,8 +558,8 @@ func setupWasmImport(f *ir.Func) {
 		//
 		// will roughly become
 		//
-		// 	(import "gojs" "add" (func (param i32)))
-		wi.Params = []obj.WasmField{{Type: obj.WasmI32}}
+		// 	(import "gojs" "add" (func (param i32))) // or (param i64) on wasm64
+		wi.Params = []obj.WasmField{{Type: obj.WasmPtr}}
 	} else {
 		// All other imported functions use the normal WASM ABI.
 		// Example:

@@ -66,9 +66,9 @@ B:
 }
 `
 
-// structureListing compiles structureSrc for js/wasm and returns the
+// structureListing compiles structureSrc for js/<goarch> and returns the
 // instructions of each function in its -S listing.
-func structureListing(t *testing.T, gowasm, gcflags string) map[string][]string {
+func structureListing(t *testing.T, goarch, gowasm, gcflags string) map[string][]string {
 	t.Helper()
 	testenv.MustHaveGoBuild(t)
 	dir := t.TempDir()
@@ -80,7 +80,7 @@ func structureListing(t *testing.T, gowasm, gcflags string) map[string][]string 
 	}
 	cmd := testenv.Command(t, testenv.GoToolPath(t), "build", "-gcflags=-S "+gcflags, "-o", filepath.Join(dir, "p.a"), ".")
 	cmd.Dir = dir
-	cmd.Env = append(cmd.Environ(), "GOOS=js", "GOARCH=wasm", "GOWASM="+gowasm)
+	cmd.Env = append(cmd.Environ(), "GOOS=js", "GOARCH="+goarch, "GOWASM="+gowasm)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v: %v\n%s", cmd, err, out)
@@ -125,31 +125,35 @@ func usesDispatch(ins []string) bool {
 // default GOWASM=stackswitch build.
 func TestStructuredControlFlow(t *testing.T) {
 	funcs := []string{"p.Loop", "p.Switch", "p.DeferLoop"}
-	for _, tc := range []struct {
-		gowasm, gcflags string
-		structured      bool
-		long            bool
-	}{
-		{"stackswitch", "", true, false},
-		{"", "", false, true},
-		{"stackswitch", "-d=ssa/wasm_structure/off", false, true},
-		{"stackswitch", "-N -l", false, true},
-	} {
-		if tc.long && testing.Short() {
-			continue
-		}
-		listing := structureListing(t, tc.gowasm, tc.gcflags)
-		for _, name := range funcs {
-			ins := listing[name]
-			if len(ins) == 0 {
-				t.Fatalf("GOWASM=%s %s: no listing for %s", tc.gowasm, tc.gcflags, name)
+	for _, goarch := range []string{"wasm", "wasm64"} {
+		t.Run(goarch, func(t *testing.T) {
+			for _, tc := range []struct {
+				gowasm, gcflags string
+				structured      bool
+				long            bool
+			}{
+				{"stackswitch", "", true, false},
+				{"", "", false, true},
+				{"stackswitch", "-d=ssa/wasm_structure/off", false, true},
+				{"stackswitch", "-N -l", false, true},
+			} {
+				if tc.long && testing.Short() {
+					continue
+				}
+				listing := structureListing(t, goarch, tc.gowasm, tc.gcflags)
+				for _, name := range funcs {
+					ins := listing[name]
+					if len(ins) == 0 {
+						t.Fatalf("GOWASM=%s %s: no listing for %s", tc.gowasm, tc.gcflags, name)
+					}
+					if got := !usesDispatch(ins); got != tc.structured {
+						t.Errorf("GOWASM=%s %s: %s structured = %v, want %v", tc.gowasm, tc.gcflags, name, got, tc.structured)
+					}
+				}
+				if ins := listing["p.Irreducible"]; !usesDispatch(ins) {
+					t.Errorf("GOWASM=%s %s: p.Irreducible does not use the dispatch loop", tc.gowasm, tc.gcflags)
+				}
 			}
-			if got := !usesDispatch(ins); got != tc.structured {
-				t.Errorf("GOWASM=%s %s: %s structured = %v, want %v", tc.gowasm, tc.gcflags, name, got, tc.structured)
-			}
-		}
-		if ins := listing["p.Irreducible"]; !usesDispatch(ins) {
-			t.Errorf("GOWASM=%s %s: p.Irreducible does not use the dispatch loop", tc.gowasm, tc.gcflags)
-		}
+		})
 	}
 }

@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 
 // terribly slow on wasm
-//go:build !wasm && !wasm32
+//go:build !wasm && !wasm32 && !wasm64
 
 package main
 

@@ -31,3 +31,4 @@ const IsSparc = 0
 const IsSparc64 = 0
 const IsWasm = 0
 const IsWasm32 = 1
+const IsWasm64 = 0

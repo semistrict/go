@@ -11,7 +11,7 @@
 // The test relies on address arithmetic wrapping around, which wasm does
 // not do when adding a constant offset to a memory access.
 
-//go:build !(wasm || wasm32)
+//go:build !(wasm || wasm32 || wasm64)
 
 package main
 

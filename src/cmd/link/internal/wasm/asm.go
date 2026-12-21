@@ -160,6 +160,8 @@ var wasmFuncTypes = map[string]*wasmFuncType{
 	"_rt0_wasm32_wasip1":      {Params: []byte{}},
 	"_rt0_wasm32_wasip1_lib":  {Params: []byte{}},
 	"_rt0_wasm_js":            {Params: []byte{}},                                         //
+	"_rt0_wasm64_js":          {Params: []byte{}},                                         //
+	"_rt0_wasm64_linux":       {Params: []byte{I32, I64, I64}, Results: []byte{I32}},      // main(argc, argv, envp) -> exitCode
 	"_rt0_wasm_wasip1":        {Params: []byte{}},                                         //
 	"_rt0_wasm_wasip1_lib":    {Params: []byte{}},                                         //
 	"wasm_export__start":      {},                                                         //
@@ -191,6 +193,21 @@ var wasmFuncTypes = map[string]*wasmFuncType{
 	"wasm_export_call":        {Params: []byte{I64}},                                      // pc
 	"wasm_host_loop":          {Params: []byte{}},                                         //
 	"wasm_goentry":            {Params: []byte{}},                                         //
+}
+
+func wasmFuncTypeFor(arch *sys.Arch, name string) (*wasmFuncType, bool) {
+	if arch == sys.ArchWasm64 {
+		switch name {
+		case "wasm_export_getsp":
+			return &wasmFuncType{Results: []byte{I64}}, true
+		case "memcmp":
+			return &wasmFuncType{Params: []byte{I64, I64, I64}, Results: []byte{I32}}, true
+		case "memchr":
+			return &wasmFuncType{Params: []byte{I64, I32, I64}, Results: []byte{I64}}, true
+		}
+	}
+	sig, ok := wasmFuncTypes[name]
+	return sig, ok
 }
 
 // pcBase is the base value for PCs on GOARCH=wasm.
@@ -345,8 +362,8 @@ func (st *wasm32State) asmb2(ctxt *ld.Link, ldr *loader.Loader) {
 						Module: wi.Module,
 						Name:   wi.Name,
 						Type: lookupType(&wasmFuncType{
-							Params:  fieldsToTypes(wi.Params),
-							Results: fieldsToTypes(wi.Results),
+							Params:  fieldsToTypes(ctxt.Arch, wi.Params),
+							Results: fieldsToTypes(ctxt.Arch, wi.Results),
 						}, &types),
 					})
 				} else {
@@ -433,15 +450,15 @@ func (st *wasm32State) asmb2(ctxt *ld.Link, ldr *loader.Loader) {
 		}
 
 		typ := uint32(0)
-		if sig, ok := wasmFuncTypes[ldr.SymName(fn)]; ok {
+		if sig, ok := wasmFuncTypeFor(ctxt.Arch, ldr.SymName(fn)); ok {
 			typ = lookupType(sig, &types)
 		}
 		if s := ldr.WasmTypeSym(fn); s != 0 {
 			var o obj.WasmFuncType
 			o.Read(ldr.Data(s))
 			t := &wasmFuncType{
-				Params:  fieldsToTypes(o.Params),
-				Results: fieldsToTypes(o.Results),
+				Params:  fieldsToTypes(ctxt.Arch, o.Params),
+				Results: fieldsToTypes(ctxt.Arch, o.Results),
 			}
 			typ = lookupType(t, &types)
 		}
@@ -667,6 +684,9 @@ func writeMemorySec(ctxt *ld.Link, ldr *loader.Loader) {
 		ctxt.Out.WriteByte(0x01) // minimum and maximum memory size
 		writeUleb128(ctxt.Out, initialPages)
 		writeUleb128(ctxt.Out, maxPages)
+	} else if ctxt.Arch == sys.ArchWasm64 {
+		ctxt.Out.WriteByte(0x04) // 64-bit linear memory, no maximum memory size
+		writeUleb128(ctxt.Out, initialPages)
 	} else {
 		ctxt.Out.WriteByte(0x00) // no maximum memory size
 		writeUleb128(ctxt.Out, initialPages)
@@ -702,15 +722,19 @@ func writeTags(w io.ByteWriter) {
 func writeGlobalSec(ctxt *ld.Link) {
 	sizeOffset := writeSecHeader(ctxt, sectionGlobal)
 
+	spType := byte(I32)
+	if ctxt.Arch == sys.ArchWasm64 {
+		spType = I64
+	}
 	globalRegs := []byte{
-		I32, // 0: SP
-		I64, // 1: CTXT
-		I64, // 2: g
-		I64, // 3: RET0
-		I64, // 4: RET1
-		I64, // 5: RET2
-		I64, // 6: RET3
-		I32, // 7: PAUSE
+		spType, // 0: SP
+		I64,    // 1: CTXT
+		I64,    // 2: g
+		I64,    // 3: RET0
+		I64,    // 4: RET1
+		I64,    // 5: RET2
+		I64,    // 6: RET3
+		I32,    // 7: PAUSE
 	}
 
 	writeUleb128(ctxt.Out, uint64(len(globalRegs))) // number of globals
@@ -744,6 +768,26 @@ func writeExportSec(ctxt *ld.Link, ldr *loader.Loader, lenHostImports int, funcI
 	}
 
 	switch buildcfg.GOOS {
+	case "linux":
+		writeUleb128(ctxt.Out, uint64(2+len(ldr.WasmExports))) // number of exports
+		entry := "_rt0_" + ctxt.Arch.Name + "_linux"
+		s := ldr.Lookup(entry, 0)
+		if s == 0 {
+			ld.Errorf("export symbol %s not defined", entry)
+		}
+		idx := funcIndex(s)
+		writeName(ctxt.Out, "main")         // kwwasm64 entrypoint: main(argc, argv, envp) -> i32
+		ctxt.Out.WriteByte(0x00)            // func export
+		writeUleb128(ctxt.Out, uint64(idx)) // funcidx
+		for _, s := range ldr.WasmExports {
+			idx := funcIndex(s)
+			writeName(ctxt.Out, ldr.SymName(s))
+			ctxt.Out.WriteByte(0x00)            // func export
+			writeUleb128(ctxt.Out, uint64(idx)) // funcidx
+		}
+		writeName(ctxt.Out, "memory") // linear memory export
+		ctxt.Out.WriteByte(0x02)      // mem export
+		writeUleb128(ctxt.Out, 0)     // memidx
 	case "wasip1":
 		writeUleb128(ctxt.Out, uint64(2+len(ldr.WasmExports))) // number of exports
 		var entry, entryExpName string
@@ -839,7 +883,7 @@ func writeDataSec(ctxt *ld.Link) {
 	sizeOffset := writeSecHeader(ctxt, sectionData)
 
 	type dataSegment struct {
-		offset int32
+		offset int64
 		data   []byte
 	}
 
@@ -854,7 +898,7 @@ func writeDataSec(ctxt *ld.Link) {
 	var segments []*dataSegment
 	for secIndex, ds := range dataSects {
 		data := ds.data
-		offset := int32(ds.sect.Vaddr)
+		offset := int64(ds.sect.Vaddr)
 
 		// skip leading zeroes
 		for len(data) > 0 && data[0] == 0 {
@@ -863,8 +907,8 @@ func writeDataSec(ctxt *ld.Link) {
 		}
 
 		for len(data) > 0 {
-			dataLen := int32(len(data))
-			var segmentEnd, zeroEnd int32
+			dataLen := int64(len(data))
+			var segmentEnd, zeroEnd int64
 			if len(segments)+(len(dataSects)-secIndex) == maxNumSegments {
 				segmentEnd = dataLen
 				zeroEnd = dataLen
@@ -899,7 +943,11 @@ func writeDataSec(ctxt *ld.Link) {
 	writeUleb128(ctxt.Out, uint64(len(segments))) // number of data entries
 	for _, seg := range segments {
 		writeUleb128(ctxt.Out, 0) // memidx
-		writeI32Const(ctxt.Out, seg.offset)
+		if ctxt.Arch == sys.ArchWasm64 {
+			writeI64Const(ctxt.Out, seg.offset)
+		} else {
+			writeI32Const(ctxt.Out, int32(seg.offset))
+		}
 		ctxt.Out.WriteByte(0x0b) // end
 		writeUleb128(ctxt.Out, uint64(len(seg.data)))
 		ctxt.Out.Write(seg.data)
@@ -1013,12 +1061,18 @@ func writeSleb128(w io.ByteWriter, v int64) {
 	}
 }
 
-func fieldsToTypes(fields []obj.WasmField) []byte {
+func fieldsToTypes(arch *sys.Arch, fields []obj.WasmField) []byte {
 	b := make([]byte, len(fields))
 	for i, f := range fields {
 		switch f.Type {
-		case obj.WasmI32, obj.WasmPtr, obj.WasmBool:
+		case obj.WasmI32, obj.WasmBool:
 			b[i] = I32
+		case obj.WasmPtr:
+			if arch == sys.ArchWasm64 {
+				b[i] = I64
+			} else {
+				b[i] = I32
+			}
 		case obj.WasmI64:
 			b[i] = I64
 		case obj.WasmF32:

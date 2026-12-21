@@ -18,7 +18,7 @@ import (
 
 func rewriteSizes() []int {
 	switch buildcfg.GOARCH {
-	case "wasm", "wasm32":
+	case "wasm", "wasm32", "wasm64":
 		return []int{0, 128}
 	case "amd64":
 		return []int{0, 128, 256, 512}

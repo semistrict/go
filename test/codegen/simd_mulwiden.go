@@ -6,7 +6,7 @@
 
 // These tests check code generation of widening multiplies.
 
-//go:build goexperiment.simdstable && (arm64 || wasm || wasm32)
+//go:build goexperiment.simdstable && (arm64 || wasm || wasm32 || wasm64)
 
 package codegen
 

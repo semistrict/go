@@ -2208,8 +2208,8 @@
 //   - For GOARCH=riscv64,
 //     GORISCV64=rva20u64, rva22u64 and rva23u64 correspond to the riscv64.rva20u64,
 //     riscv64.rva22u64 and riscv64.rva23u64 build tags.
-//   - For GOARCH=wasm, GOWASM=stackswitch corresponds to the
-//     wasm.stackswitch feature build tag.
+//   - For GOARCH=wasm or wasm64, GOWASM=stackswitch corresponds to the
+//     wasm.stackswitch (or wasm64.stackswitch) feature build tag.
 //
 // For GOARCH=amd64, arm, ppc64, ppc64le, and riscv64, a particular feature level
 // sets the feature build tags for all previous levels as well.

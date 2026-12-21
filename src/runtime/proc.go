@@ -288,7 +288,7 @@ func main() {
 	if isarchive || islibrary {
 		// A program compiled with -buildmode=c-archive or c-shared
 		// has a main, but it is not executed.
-		if GOARCH == "wasm" || GOARCH == "wasm32" {
+		if GOARCH == "wasm" || GOARCH == "wasm32" || GOARCH == "wasm64" {
 			// On Wasm, pause makes it return to the host.
 			// Unlike cgo callbacks where Ms are created on demand,
 			// on Wasm we have only one M. So we keep this M (and this
@@ -3037,7 +3037,7 @@ func newm1(mp *m) {
 //
 // The calling thread must itself be in a known-good state.
 func startTemplateThread() {
-	if GOARCH == "wasm" || GOARCH == "wasm32" { // no threads on WebAssembly yet
+	if GOARCH == "wasm" || GOARCH == "wasm32" || GOARCH == "wasm64" { // no threads on WebAssembly yet
 		return
 	}
 
@@ -4653,7 +4653,7 @@ func gdestroy(gp *g) {
 
 	dropg()
 
-	if GOARCH == "wasm" || GOARCH == "wasm32" { // no threads yet on WebAssembly
+	if GOARCH == "wasm" || GOARCH == "wasm32" || GOARCH == "wasm64" { // no threads yet on WebAssembly
 		gfput(pp, gp)
 		return
 	}
@@ -5744,7 +5744,7 @@ func Breakpoint() {
 //
 //go:nosplit
 func dolockOSThread() {
-	if GOARCH == "wasm" || GOARCH == "wasm32" {
+	if GOARCH == "wasm" || GOARCH == "wasm32" || GOARCH == "wasm64" {
 		return // no threads on WebAssembly yet
 	}
 	gp := getg()
@@ -5796,7 +5796,7 @@ func lockOSThread() {
 //
 //go:nosplit
 func dounlockOSThread() {
-	if GOARCH == "wasm" || GOARCH == "wasm32" {
+	if GOARCH == "wasm" || GOARCH == "wasm32" || GOARCH == "wasm64" {
 		return // no threads on WebAssembly yet
 	}
 	gp := getg()
@@ -6534,7 +6534,7 @@ func checkdead() {
 	// assumed to be running.
 	// One exception is Wasm, which is single-threaded. If we are
 	// in Go and all goroutines are blocked, it deadlocks.
-	if (islibrary || isarchive) && GOARCH != "wasm" && GOARCH != "wasm32" {
+	if (islibrary || isarchive) && GOARCH != "wasm" && GOARCH != "wasm32" && GOARCH != "wasm64" {
 		return
 	}
 
@@ -6640,7 +6640,7 @@ var forcegcperiod int64 = 2 * 60 * 1e9
 // haveSysmon indicates whether there is sysmon thread support.
 //
 // No threads on WebAssembly yet, so no sysmon.
-const haveSysmon = GOARCH != "wasm" && GOARCH != "wasm32"
+const haveSysmon = GOARCH != "wasm" && GOARCH != "wasm32" && GOARCH != "wasm64"
 
 // Always runs without a P, so write barriers are not allowed.
 //

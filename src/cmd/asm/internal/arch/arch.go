@@ -83,6 +83,8 @@ func Set(GOARCH string, shared bool) *Arch {
 		return archWasm(&wasm.Linkwasm)
 	case "wasm32":
 		return archWasm(&wasm.Linkwasm32)
+	case "wasm64":
+		return archWasm(&wasm.Linkwasm64)
 	}
 	return nil
 }

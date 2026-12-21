@@ -659,7 +659,7 @@ func (t test) run() error {
 		// Cap child GOMAXPROCS so concurrent testdir subtests do not oversubscribe
 		// high-core hosts. Skip WebAssembly targets because wasm runners inherit
 		// GOMAXPROCS and the wasm runtime throws on GOMAXPROCS > 1 at startup.
-		if goarch != "wasm" && goarch != "wasm32" {
+		if goarch != "wasm" && goarch != "wasm32" && goarch != "wasm64" {
 			cmd.Env = append(cmd.Env, "GOMAXPROCS="+strconv.Itoa(min(runtime.GOMAXPROCS(0), 4)))
 		}
 		if runInDir != "" {
@@ -1579,6 +1579,7 @@ var (
 		"s390x":   {},
 		"wasm":    {},
 		"wasm32":  {},
+		"wasm64":  {},
 		"riscv64": {"GORISCV64", "rva20u64", "rva22u64", "rva23u64"},
 	}
 )
@@ -1667,7 +1668,7 @@ func (t test) wantedAsmOpcodes(fn string) asmChecks {
 				os, arch, subarch = "linux", archspec[0], archspec[1]
 			default: // 1 component: "386"
 				os, arch, subarch = "linux", archspec[0], ""
-				if arch == "wasm" {
+				if arch == "wasm" || arch == "wasm64" {
 					os = "js"
 				} else if arch == "wasm32" {
 					os = "wasip1"
