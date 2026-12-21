@@ -7024,10 +7024,9 @@ func TestTypeFieldOutOfRangePanic(t *testing.T) {
 }
 
 func TestTypeFieldReadOnly(t *testing.T) {
-	if runtime.GOOS == "js" || runtime.GOOS == "wasip1" {
-		// This is OK because we don't use the optimization
-		// for js or wasip1.
-		t.Skip("test does not fault on GOOS=js")
+	if runtime.GOOS == "js" || runtime.GOOS == "wasip1" || runtime.GOARCH == "wasm64" {
+		// This is OK because WebAssembly linear memory has no read-only pages.
+		t.Skip("test does not fault on wasm")
 	}
 
 	// It's important that changing one StructField.Index

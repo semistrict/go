@@ -247,3 +247,93 @@ func TestWasm64StackSwitchFatalChecks(t *testing.T) {
 		})
 	}
 }
+
+// TestWasm64LinuxModule verifies the kwwasm64 module contract for
+// GOOS=linux GOARCH=wasm64 (both default and GOWASM=stackswitch):
+//   - exports "main" with signature (i32, i64, i64) -> (i32)
+//   - exports "memory" with Memory64 limits flag 0x04
+//   - imports only from "env" (named kw_sys_* syscalls, zero gojs imports)
+func TestWasm64LinuxModule(t *testing.T) {
+	testenv.MustHaveGoBuild(t)
+	for _, gowasm := range []string{"", "stackswitch"} {
+		t.Run("GOWASM="+gowasm, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module wasm64linux\n\ngo 1.24\n"), 0o666); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(helloSrc), 0o666); err != nil {
+				t.Fatal(err)
+			}
+			out := filepath.Join(dir, "prog.wasm")
+			cmd := testenv.Command(t, testenv.GoToolPath(t), "build", "-o", out, ".")
+			cmd.Dir = dir
+			cmd.Env = append(cmd.Environ(), "GOOS=linux", "GOARCH=wasm64", "GOWASM="+gowasm)
+			if b, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("go build (linux/wasm64 GOWASM=%s): %v\n%s", gowasm, err, b)
+			}
+			raw, err := os.ReadFile(out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			m, err := parseModule(raw)
+			if err != nil {
+				t.Fatalf("parseModule: %v", err)
+			}
+
+			// Verify all imports are from "env" (no "gojs" imports).
+			ir := &reader{b: m.section(sectionImport)}
+			for range ir.uleb() {
+				mod := ir.name()
+				name := ir.name()
+				kind := ir.byte()
+				ir.uleb()
+				if mod != "env" {
+					t.Errorf("unexpected import %s.%s (kind %d), want only env.*", mod, name, kind)
+				}
+			}
+
+			// Verify Memory64 limits byte 0x04.
+			mr := &reader{b: m.section(sectionMemory)}
+			if n := mr.uleb(); n != 1 {
+				t.Fatalf("memory count = %d, want 1", n)
+			}
+			if flags := mr.byte(); flags != 0x04 {
+				t.Fatalf("memory flags = %#x, want 0x04", flags)
+			}
+
+			// Verify exports include "main" and "memory".
+			er := &reader{b: m.section(sectionExport)}
+			exports := map[string]byte{}
+			for range er.uleb() {
+				name := er.name()
+				kind := er.byte()
+				er.uleb()
+				exports[name] = kind
+			}
+			if kind, ok := exports["main"]; !ok || kind != 0x00 {
+				t.Errorf("export main: ok=%v kind=%#x, want func (0x00)", ok, kind)
+			}
+			if kind, ok := exports["memory"]; !ok || kind != 0x02 {
+				t.Errorf("export memory: ok=%v kind=%#x, want mem (0x02)", ok, kind)
+			}
+
+			// Verify _rt0_wasm64_linux ("main") signature is (i32, i64, i64) -> (i32).
+			types, err := m.types()
+			if err != nil {
+				t.Fatalf("types: %v", err)
+			}
+			ft, err := m.funcTypes()
+			if err != nil {
+				t.Fatalf("funcTypes: %v", err)
+			}
+			idx, ok := ft["_rt0_wasm64_linux"]
+			if !ok {
+				t.Fatal("missing _rt0_wasm64_linux in name section")
+			}
+			wantMain := []byte{0x60, 3, I32, I64, I64, 1, I32}
+			if !bytes.Equal(types[idx], wantMain) {
+				t.Errorf("_rt0_wasm64_linux type = %x, want %x", types[idx], wantMain)
+			}
+		})
+	}
+}

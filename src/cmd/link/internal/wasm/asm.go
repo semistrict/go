@@ -161,6 +161,7 @@ var wasmFuncTypes = map[string]*wasmFuncType{
 	"_rt0_wasm32_wasip1_lib":  {Params: []byte{}},
 	"_rt0_wasm_js":            {Params: []byte{}},                                         //
 	"_rt0_wasm64_js":          {Params: []byte{}},                                         //
+	"_rt0_wasm64_linux":       {Params: []byte{I32, I64, I64}, Results: []byte{I32}},      // main(argc, argv, envp) -> exitCode
 	"_rt0_wasm_wasip1":        {Params: []byte{}},                                         //
 	"_rt0_wasm_wasip1_lib":    {Params: []byte{}},                                         //
 	"wasm_export__start":      {},                                                         //
@@ -767,6 +768,26 @@ func writeExportSec(ctxt *ld.Link, ldr *loader.Loader, lenHostImports int, funcI
 	}
 
 	switch buildcfg.GOOS {
+	case "linux":
+		writeUleb128(ctxt.Out, uint64(2+len(ldr.WasmExports))) // number of exports
+		entry := "_rt0_" + ctxt.Arch.Name + "_linux"
+		s := ldr.Lookup(entry, 0)
+		if s == 0 {
+			ld.Errorf("export symbol %s not defined", entry)
+		}
+		idx := funcIndex(s)
+		writeName(ctxt.Out, "main")         // kwwasm64 entrypoint: main(argc, argv, envp) -> i32
+		ctxt.Out.WriteByte(0x00)            // func export
+		writeUleb128(ctxt.Out, uint64(idx)) // funcidx
+		for _, s := range ldr.WasmExports {
+			idx := funcIndex(s)
+			writeName(ctxt.Out, ldr.SymName(s))
+			ctxt.Out.WriteByte(0x00)            // func export
+			writeUleb128(ctxt.Out, uint64(idx)) // funcidx
+		}
+		writeName(ctxt.Out, "memory") // linear memory export
+		ctxt.Out.WriteByte(0x02)      // mem export
+		writeUleb128(ctxt.Out, 0)     // memidx
 	case "wasip1":
 		writeUleb128(ctxt.Out, uint64(2+len(ldr.WasmExports))) // number of exports
 		var entry, entryExpName string

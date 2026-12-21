@@ -1589,6 +1589,7 @@ func regAddr(reg int16) obj.Addr {
 var notUsePC_B = map[string]bool{
 	"_rt0_wasm_js":            true,
 	"_rt0_wasm64_js":          true,
+	"_rt0_wasm64_linux":       true,
 	"_rt0_wasm_wasip1":        true,
 	"_rt0_wasm_wasip1_lib":    true,
 	"_rt0_wasm32_wasip1":      true,
@@ -1656,7 +1657,7 @@ func assemble(ctxt *obj.Link, s *obj.LSym, newprog obj.ProgAlloc) {
 	// Some functions use a special calling convention.
 	// Keep in sync with notUsePC_B and with wasmFuncTypes in cmd/link/internal/wasm.
 	switch s.Name {
-	case "_rt0_wasm_js", "_rt0_wasm64_js", "_rt0_wasm_wasip1", "_rt0_wasm_wasip1_lib",
+	case "_rt0_wasm_js", "_rt0_wasm64_js", "_rt0_wasm64_linux", "_rt0_wasm_wasip1", "_rt0_wasm_wasip1_lib",
 		"_rt0_wasm32_wasip1", "_rt0_wasm32_wasip1_lib",
 		"wasm_export_run", "wasm_export_resume", "wasm_export_getsp",
 		"runtime.wasmDiv", "runtime.wasmTruncS", "runtime.wasmTruncU", "memeqbody",
