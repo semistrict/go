@@ -230,7 +230,7 @@ func newConfig(arch string, types ssa.Types, ctxt *obj.Link, optimize, softfloat
 		c.FloatParamRegs = paramFloatRegRISCV64
 		c.FPReg = framepointerRegRISCV64
 		c.HasGReg = true
-	case "wasm", "wasm32":
+	case "wasm", "wasm32", "wasm64":
 		c.PtrSize = int64(ctxt.Arch.PtrSize)
 		c.RegSize = 8
 		c.LowerBlock = wasm.RewriteBlock

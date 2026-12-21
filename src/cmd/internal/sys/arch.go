@@ -287,6 +287,19 @@ var ArchWasm32 = &Arch{
 	FixedFrameSize: 0,
 }
 
+var ArchWasm64 = &Arch{
+	Name:           "wasm64",
+	Family:         Wasm,
+	ByteOrder:      binary.LittleEndian,
+	PtrSize:        8,
+	RegSize:        8,
+	MinLC:          1,
+	Alignment:      1,
+	CanMergeLoads:  true,
+	HasLR:          false,
+	FixedFrameSize: 0,
+}
+
 var Archs = [...]*Arch{
 	Arch386,
 	ArchAMD64,
@@ -303,4 +316,5 @@ var Archs = [...]*Arch{
 	ArchS390X,
 	ArchWasm,
 	ArchWasm32,
+	ArchWasm64,
 }

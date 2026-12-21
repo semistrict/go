@@ -2,16 +2,21 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-//go:build 386 || arm || mips || mipsle || wasm || wasm32 || (gccgo && (ppc || s390))
+//go:build 386 || arm || mips || mipsle || wasm || wasm32 || wasm64 || (gccgo && (ppc || s390))
 
 // GOARCH=wasm is treated as a 32-bit architecture for the purposes of the page
 // allocator, even though it has 64-bit pointers. This is because any wasm
 // pointer always has its top 32 bits as zero, so the effective heap address
 // space is only 2^32 bytes in size (see heapAddrBits).
+//
+// GOARCH=wasm64 also uses the 4-level pre-mapped summary layout with a 36-bit
+// heap address space (64 GiB) and a 2-level chunks map, because WebAssembly's
+// sbrk allocator commits all reserved linear memory immediately.
 
 package runtime
 
 import (
+	"internal/goarch"
 	"unsafe"
 )
 
@@ -28,7 +33,7 @@ const (
 	//
 	// See (*pageAlloc).chunks for more details. Update the documentation
 	// there should this number change.
-	pallocChunksL1Bits = 0
+	pallocChunksL1Bits = 4 * goarch.IsWasm64
 )
 
 // See comment in mpagealloc_64bit.go.

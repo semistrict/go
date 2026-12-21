@@ -85,7 +85,7 @@ func canRotate(c *ssa.Config, bits int64) bool {
 	switch c.Arch {
 	case "386", "amd64", "arm64", "loong64", "riscv64":
 		return true
-	case "arm", "s390x", "ppc64", "ppc64le", "wasm", "wasm32":
+	case "arm", "s390x", "ppc64", "ppc64le", "wasm", "wasm32", "wasm64":
 		return bits >= 32
 	default:
 		return false

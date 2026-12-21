@@ -834,8 +834,8 @@ func (t *tester) registerTests() {
 			env:     []string{"GOEXPERIMENT=" + goexperiments("simd")},
 			pkg:     "simd",
 		})
-		// simd/archsimd supports amd64, arm64, wasm, and wasm32.
-		archsimdSupported := goarch == "amd64" || goarch == "arm64" || goarch == "wasm" || goarch == "wasm32"
+		// simd/archsimd supports amd64, arm64, wasm, wasm32, and wasm64.
+		archsimdSupported := goarch == "amd64" || goarch == "arm64" || goarch == "wasm" || goarch == "wasm32" || goarch == "wasm64"
 		if archsimdSupported {
 			t.registerTest("GOEXPERIMENT=simd go test simd/archsimd/...", &goTest{
 				variant: "simd",
@@ -1886,7 +1886,7 @@ func fips140Supported(goos, goarch string) bool {
 	// Keep this in sync with internal/platform/supported.go:FIPS140Supported
 	// Keep this in sync with crypto/internal/fips140/fips140.go:supported
 	switch {
-	case goarch == "wasm", goarch == "wasm32",
+	case goarch == "wasm", goarch == "wasm32", goarch == "wasm64",
 		goos == "windows" && goarch == "386",
 		goos == "openbsd",
 		goos == "aix":

@@ -79,4 +79,5 @@ var KnownArch = map[string]bool{
 	"sparc64":     true,
 	"wasm":        true,
 	"wasm32":      true,
+	"wasm64":      true,
 }

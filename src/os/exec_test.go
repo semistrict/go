@@ -18,7 +18,7 @@ func TestProcessLiteral(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Process literals do not work on Windows. FindProcess/etc must initialize the process handle")
 	}
-	if a := runtime.GOARCH; a == "wasm" || a == "wasm32" {
+	if a := runtime.GOARCH; a == "wasm" || a == "wasm32" || a == "wasm64" {
 		t.Skipf("Signals send + notify not fully supported on %s port", a)
 	}
 

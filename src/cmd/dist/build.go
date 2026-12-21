@@ -84,6 +84,7 @@ var okgoarch = []string{
 	"sparc64",
 	"wasm",
 	"wasm32",
+	"wasm64",
 }
 
 // The known operating systems.
@@ -1317,6 +1318,7 @@ var cgoEnabled = map[string]bool{
 	"ios/arm64":       true,
 	"ios/amd64":       true,
 	"js/wasm":         false,
+	"js/wasm64":       false,
 	"wasip1/wasm":     false,
 	"wasip1/wasm32":   false,
 	"netbsd/386":      true,

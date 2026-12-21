@@ -15,13 +15,13 @@ import (
 
 const (
 	// We use 32-bit hash on Wasm, see internal/runtime/maps/runtime_hash32.go.
-	hashSize = (1-goarch.IsWasm)*goarch.PtrSize + goarch.IsWasm*4
+	hashSize = (1-(goarch.IsWasm|goarch.IsWasm64))*goarch.PtrSize + (goarch.IsWasm|goarch.IsWasm64)*4
 	c0       = uintptr((8-hashSize)/4*2860486313 + (hashSize-4)/4*33054211828000289)
 	c1       = uintptr((8-hashSize)/4*3267000013 + (hashSize-4)/4*23344194077549503)
 )
 
 func trimHash(h uintptr) uintptr {
-	if goarch.IsWasm != 0 {
+	if (goarch.IsWasm | goarch.IsWasm64) != 0 {
 		// On Wasm, we use 32-bit hash, despite that uintptr is 64-bit.
 		// memhash* always returns a uintptr with high 32-bit being 0
 		// (see internal/runtime/maps/runtime_hash32.go).

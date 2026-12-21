@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-//go:build wasm || wasm32
+//go:build wasm || wasm32 || wasm64
 
 package runtime
 
@@ -19,6 +19,9 @@ func sbrk(n uintptr) unsafe.Pointer {
 	}
 	if bl+n > blocMax {
 		grow := (bl + n - blocMax) / physPageSize
+		if grow > 1<<31-1 {
+			return nil
+		}
 		size := growMemory(int32(grow))
 		if size < 0 {
 			return nil

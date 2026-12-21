@@ -171,6 +171,7 @@ const (
 	//     */mips(le)         31         4MB           1   512  (2KB)
 	//           wasm         32       512KB           1  8192 (64KB)
 	//         wasm32         32       512KB           1  8192 (32KB)
+	//         wasm64         36         4MB          16  1024  (8KB)
 	//  openbsd/arm64         39         4MB           1  128K  (1MB)
 
 	// heapArenaBytes is the size of a heap arena. The heap
@@ -194,8 +195,8 @@ const (
 	// logHeapArenaBytes is log_2 of heapArenaBytes. For clarity,
 	// prefer using heapArenaBytes where possible (we need the
 	// constant to compute some other constants).
-	logHeapArenaBytes = (6+20)*(_64bit*(1-goos.IsWindows)*(1-goarch.IsWasm)*(1-goos.IsIos*goarch.IsArm64)*(1-goos.IsOpenbsd*goarch.IsArm64)) +
-		(2+20)*(_64bit*goos.IsWindows+goarch.IsArm64*goos.IsOpenbsd) +
+	logHeapArenaBytes = (6+20)*(_64bit*(1-goos.IsWindows)*(1-goarch.IsWasm)*(1-goarch.IsWasm64)*(1-goos.IsIos*goarch.IsArm64)*(1-goos.IsOpenbsd*goarch.IsArm64)) +
+		(2+20)*(_64bit*goos.IsWindows+goarch.IsWasm64+goarch.IsArm64*goos.IsOpenbsd) +
 		(2+20)*((1-_64bit)*(1-goarch.IsWasm32)) +
 		(9+10)*(goarch.IsWasm|goarch.IsWasm32) +
 		(2+20)*goos.IsIos*goarch.IsArm64
@@ -218,7 +219,7 @@ const (
 	// We use the L1 map on 64-bit Windows because the arena size
 	// is small, but the address space is still 48 bits, and
 	// there's a high cost to having a large L2.
-	arenaL1Bits = 6 * (_64bit * goos.IsWindows)
+	arenaL1Bits = 6*(_64bit*goos.IsWindows) + 4*goarch.IsWasm64
 
 	// arenaL2Bits is the number of bits of the arena number
 	// covered by the second level arena index.

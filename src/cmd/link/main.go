@@ -70,6 +70,8 @@ func main() {
 		arch, theArch = wasm.Init(sys.ArchWasm)
 	case "wasm32":
 		arch, theArch = wasm.Init(sys.ArchWasm32)
+	case "wasm64":
+		arch, theArch = wasm.Init(sys.ArchWasm64)
 	}
 	ld.Main(arch, theArch)
 }

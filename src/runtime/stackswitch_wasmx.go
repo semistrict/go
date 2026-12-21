@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-//go:build (wasm && wasm.stackswitch) || (wasm32 && wasm32.stackswitch)
+//go:build (wasm && wasm.stackswitch) || (wasm32 && wasm32.stackswitch) || (wasm64 && wasm64.stackswitch)
 
 // Continuation table for WebAssembly stack switching (GOWASM=stackswitch).
 //
@@ -229,7 +229,7 @@ var (
 // cannot be reused while the call is active.
 var (
 	wasmExportStop int32 = -1
-	wasmExportSP   int32
+	wasmExportSP   uintptr
 	wasmExportG    guintptr
 )
 
@@ -369,8 +369,10 @@ func wasmBadUnwindOff() {
 // FRAMEOFF equals wasmUnwindOff, so a stale non-zero wasmUnwindOff could
 // match a live frame and run its exit sequence instead.
 //
-// It is 32 bits, as FRAMEOFF is: linear memory addresses fit in 32 bits.
-var wasmUnwindOff uint32
+// On wasm (32-bit linear memory), assembly reads/writes the low 32 bits as
+// FRAMEOFF is i32; on wasm64, assembly reads/writes all 64 bits as FRAMEOFF
+// is i64.
+var wasmUnwindOff uintptr
 
 // wasmUnwindTarget is the PC that runtime.recovery resumes at. It is valid
 // only while wasmUnwindOff is non-zero; wasm_unwind_stop checks that the
@@ -644,7 +646,7 @@ func wasmPendingAtImport() {
 		// on gp sets it between there and here (see wasmHostLevel.saved).
 		gp.param = unsafe.Pointer(&l.saved)
 	}
-	wasmUnwindOff = uint32(l.frameOff)
+	wasmUnwindOff = l.frameOff
 	wasmUnwindTarget = l.pc
 	wasmUnwindSP = gp.stack.hi - l.frameOff
 	wasmUnwindAction = wasmPendingUnwind
@@ -766,7 +768,7 @@ func wasmPrepareUnwind(gp *g, targetSP, targetPC uintptr) {
 		level--
 	}
 	if level == d {
-		wasmUnwindOff = uint32(gp.stack.hi - targetSP)
+		wasmUnwindOff = gp.stack.hi - targetSP
 		wasmUnwindTarget = targetPC
 		wasmUnwindAction = wasmPendingUnwind
 		wasmUnwindSP = targetSP

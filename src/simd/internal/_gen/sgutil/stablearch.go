@@ -19,7 +19,7 @@ import (
 // stableArchsimdGOARCHes lists the architectures whose archsimd API can be
 // generally available. The archsimd API for any other architecture is
 // experimental until its architecture is added here.
-var stableArchsimdGOARCHes = []string{"amd64", "arm64", "wasm", "wasm32"}
+var stableArchsimdGOARCHes = []string{"amd64", "arm64", "wasm", "wasm32", "wasm64"}
 
 // maxBuildTags limits the number of distinct build tags in a //go:build line
 // that [ParseBuildConstraints] has to try every assignment of.

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-//go:build !math_big_pure_go && (wasm || wasm32)
+//go:build !math_big_pure_go && (wasm || wasm32 || wasm64)
 
 #include "textflag.h"
 

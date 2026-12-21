@@ -13,7 +13,7 @@ import (
 
 // Init returns the architecture configuration for the wasm linker.
 func Init(arch *sys.Arch) (*sys.Arch, ld.Arch) {
-	if arch != sys.ArchWasm && arch != sys.ArchWasm32 {
+	if arch != sys.ArchWasm && arch != sys.ArchWasm32 && arch != sys.ArchWasm64 {
 		panic("invalid WebAssembly architecture")
 	}
 	st := new(wasm32State)

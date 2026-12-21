@@ -210,6 +210,30 @@ func main() {
 }
 `,
 	},
+	{
+		"wasm64",
+		"wasm64",
+		`
+package main
+
+import "unsafe"
+
+var s struct {
+	p *byte
+	x int64
+	i int
+}
+
+func main() {
+	assert(unsafe.Sizeof(s.p) == 8)
+	assert(unsafe.Sizeof(s.i) == 8)
+	assert(unsafe.Alignof(s.x) == 8)
+	assert(unsafe.Offsetof(s.x) == 8)
+	assert(unsafe.Offsetof(s.i) == 16)
+	assert(unsafe.Sizeof(s) == 24)
+}
+`,
+	},
 }
 
 func TestGCSizes(t *testing.T) {

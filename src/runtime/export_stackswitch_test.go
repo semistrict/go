@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-//go:build (wasm && wasm.stackswitch) || (wasm32 && wasm32.stackswitch)
+//go:build (wasm && wasm.stackswitch) || (wasm32 && wasm32.stackswitch) || (wasm64 && wasm64.stackswitch)
 
 package runtime
 
@@ -29,7 +29,7 @@ func WasmContCreated() int32 { return wasmContCreated }
 
 // WasmUnwindOff returns the recovering frame's offset while a recovered
 // panic unwinds, or 0.
-func WasmUnwindOff() uint32 { return wasmUnwindOff }
+func WasmUnwindOff() uintptr { return wasmUnwindOff }
 
 // WasmUnwindPending returns the number of host levels with a pending
 // recovery action.

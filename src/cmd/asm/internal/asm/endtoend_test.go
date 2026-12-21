@@ -612,4 +612,5 @@ func TestWasmErrors(t *testing.T) {
 
 	testErrors(t, "wasm", "wasmerror")
 	testErrors(t, "wasm32", "wasmerror")
+	testErrors(t, "wasm64", "wasm64error")
 }

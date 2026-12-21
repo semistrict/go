@@ -48,7 +48,7 @@ func doTestParallelReaders(numReaders int) {
 }
 
 func TestParallelRWMutexReaders(t *testing.T) {
-	if GOARCH == "wasm" || GOARCH == "wasm32" {
+	if GOARCH == "wasm" || GOARCH == "wasm32" || GOARCH == "wasm64" {
 		t.Skip("wasm has no threads yet")
 	}
 	defer GOMAXPROCS(GOMAXPROCS(-1))

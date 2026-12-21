@@ -159,7 +159,7 @@ func mustLinkExternal(ctxt *Link) (res bool, reason string) {
 	case BuildModeCArchive:
 		return true, "buildmode=c-archive"
 	case BuildModeCShared:
-		if buildcfg.GOARCH == "wasm" || buildcfg.GOARCH == "wasm32" {
+		if buildcfg.GOARCH == "wasm" || buildcfg.GOARCH == "wasm32" || buildcfg.GOARCH == "wasm64" {
 			break
 		}
 		return true, "buildmode=c-shared"

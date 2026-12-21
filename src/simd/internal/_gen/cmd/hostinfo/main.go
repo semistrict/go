@@ -51,7 +51,7 @@ func main() {
 		} else {
 			rows = append(rows, row{name: "SVE vector size", value: "n/a"})
 		}
-	case "wasm", "wasm32":
+	case "wasm", "wasm32", "wasm64":
 		archName = runtime.GOARCH
 		// Smoke check basic SIMD execution
 		_ = archsimd.Int32x4{}.Add(archsimd.Int32x4{})
