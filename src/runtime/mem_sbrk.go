@@ -293,6 +293,27 @@ func sysReserveAlignedSbrk(size, align uintptr) (unsafe.Pointer, uintptr) {
 		}
 
 		// Round up bloc to align, then allocate size.
+		if GOOS == "linux" && GOARCH == "wasm64" {
+			// On linux/wasm64, external syscall.Mmap calls may advance the
+			// host bump allocator past bloc, so allocate size+align and trim.
+			base := sbrk(size + align)
+			if base == nil {
+				p, size = 0, 0
+			} else {
+				start := alignUp(uintptr(base), align)
+				if startLen := start - uintptr(base); startLen > 0 {
+					memFree(base, startLen)
+				}
+				end := start + size
+				if endLen := (uintptr(base) + size + align) - end; endLen > 0 {
+					memFree(unsafe.Pointer(end), endLen)
+				}
+				memCheck()
+				p = start
+			}
+			unlock(&memlock)
+			return
+		}
 		p = alignUp(bloc, align)
 		if p < bloc || size > ^uintptr(0)-p {
 			p, size = 0, 0

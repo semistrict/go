@@ -122,6 +122,9 @@ func kw_sys_clock_gettime(clkid, tp int64) int64
 //go:wasmimport env kw_sys_sched_yield
 func kw_sys_sched_yield() int64
 
+//go:wasmimport env kw_sys_kill
+func kw_sys_kill(pid, sig int64) int64
+
 //go:wasmimport env kw_sys_uname
 func kw_sys_uname(buf int64) int64
 
@@ -290,6 +293,8 @@ func syscall6(num, a1, a2, a3, a4, a5, a6 uintptr) (r1, r2, errno uintptr) {
 		r = kw_sys_clock_gettime(int64(a1), int64(a2))
 	case 124: // sched_yield
 		r = kw_sys_sched_yield()
+	case 129: // kill
+		r = kw_sys_kill(int64(a1), int64(a2))
 	case 160: // uname
 		r = kw_sys_uname(int64(a1))
 	case 167: // prctl

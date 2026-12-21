@@ -75,6 +75,9 @@ func kw_sys_getrandom(buf *byte, buflen, flags int64) int64
 //go:wasmimport env kw_sys_brk
 func kw_sys_brk(addr int64) int64
 
+//go:wasmimport env kw_sys_mmap
+func kw_sys_mmap(addr, length, prot, flags, fd, offset int64) int64
+
 //go:wasmimport env kw_sys_sched_yield
 func kw_sys_sched_yield() int64
 
